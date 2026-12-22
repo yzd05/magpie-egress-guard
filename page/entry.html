@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>出口卫士</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; display: grid; place-items: center; min-height: 100vh; background: var(--magpie-bg, #f7f7f8); color: var(--magpie-fg, #18181b); }
+    main { text-align: center; padding: 24px; max-width: 360px; }
+    h1 { font-size: 18px; margin: 12px 0 8px; }
+    p { font-size: 13px; color: var(--magpie-muted, #71717a); margin: 0 0 14px; }
+    button { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--magpie-line, #d4d4d8); background: var(--magpie-card, #fff); color: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icon.svg" width="36" height="36" alt="">
+    <h1>出口卫士 · Egress Guard</h1>
+    <p id="status" role="status">正在连接本地代理管理服务…</p>
+    <button id="retry" type="button" hidden>重试连接</button>
+  </main>
+  <script src="_magpie/bridge.js"></script>
+  <script src="entry.js"></script>
+</body>
+</html>

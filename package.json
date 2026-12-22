@@ -1,0 +1,92 @@
+{
+  "name": "magpie-egress-guard",
+  "version": "0.1.0",
+  "description": "Per-account IP isolation, OpenAI anti-risk egress guard, and scheduled downgrade detection for Magpie.",
+  "author": "yzd05",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yzd05/magpie-egress-guard.git"
+  },
+  "homepage": "https://github.com/yzd05/magpie-egress-guard#readme",
+  "bugs": {
+    "url": "https://github.com/yzd05/magpie-egress-guard/issues"
+  },
+  "type": "module",
+  "main": "./src/index.mjs",
+  "files": [
+    "src/",
+    "ui/",
+    "page/",
+    "settings/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "magpie-page",
+    "magpie-plugin",
+    "magpie",
+    "mihomo",
+    "proxy",
+    "egress"
+  ],
+  "dependencies": {
+    "yaml": "^2.7.0"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs serve",
+    "test": "node --test test/*.test.mjs"
+  },
+  "magpie": {
+    "name": "出口卫士 · Egress Guard",
+    "summary": {
+      "zh": "专为多账号 AI 防风控设计的 Magpie 独立出口管家：基于 OpenAI 实测纯净度分级、同出口 IP 多入口折叠热切、地理锚定容灾、Fail-Closed 熔断防撞车、一键同 IP 隔离浏览器登录与定时降智检测。",
+      "en": "Anti-risk per-account IP egress guard for Magpie: evidence-based OpenAI IP purity grading, same-IP multi-ingress folding failover, region pinning, Fail-Closed isolation, isolated login browser, and scheduled downgrade detection."
+    },
+    "page": {
+      "title": "出口卫士",
+      "titles": {
+        "zh": "出口卫士",
+        "zh-TW": "出口衛士",
+        "en": "Egress Guard"
+      },
+      "file": "page/entry.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 35680,
+        "option": "port"
+      },
+      "keepAlive": true
+    },
+    "panels": [
+      {
+        "slot": "settings",
+        "file": "settings/index.html",
+        "title": "出口卫士",
+        "titles": {
+          "zh": "出口卫士",
+          "en": "Egress Guard"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-provider",
+        "menu": "provider",
+        "title": "配置账号独立 IP",
+        "titles": {
+          "zh": "配置账号独立 IP",
+          "en": "Configure Account IPs"
+        }
+      }
+    ],
+    "options": {
+      "port": 35680,
+      "mihomo": "",
+      "subscriptionProxy": ""
+    }
+  }
+}

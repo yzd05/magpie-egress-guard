@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>出口卫士设置</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--magpie-font, system-ui, -apple-system, sans-serif); color: var(--magpie-fg, #18181b); background: transparent; padding: 8px 0; }
+    main { display: grid; gap: 12px; max-width: 560px; }
+    label { display: grid; gap: 6px; font-size: 13px; }
+    label span { color: var(--magpie-muted, #71717a); font-size: 12px; }
+    input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--magpie-line, #d4d4d8); background: var(--magpie-card, #ffffff); color: inherit; font-size: 13px; }
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+    #status { font-size: 12px; color: var(--magpie-muted, #71717a); }
+    button { padding: 7px 16px; border-radius: 8px; border: 1px solid var(--magpie-accent, #2563eb); background: var(--magpie-accent, #2563eb); color: var(--magpie-accent-fg, #ffffff); font-size: 13px; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+  </style>
+  <script src="_magpie/bridge.js"></script>
+  <script src="settings.js" defer></script>
+</head>
+<body>
+  <main>
+    <label>
+      页面服务端口
+      <input id="port" type="number" min="1024" max="65535" placeholder="35680">
+      <span>默认 35680，修改后重载插件生效。</span>
+    </label>
+    <label>
+      Mihomo 路径（留空则自动识别本机 PATH / Clash Verge / Mihomo Party 等标准 Mihomo 内核）
+      <input id="mihomo" type="text" placeholder="例如 /usr/local/bin/mihomo 或 C:\Tools\mihomo.exe" spellcheck="false">
+      <span>自动去除首尾双引号。</span>
+    </label>
+    <label>
+      订阅下载代理（可选）
+      <input id="subscriptionProxy" type="text" placeholder="http://127.0.0.1:7890 或 socks5://127.0.0.1:7890" spellcheck="false">
+      <span>仅用于拉取订阅链接，不用于 AI 模型流量。</span>
+    </label>
+    <footer>
+      <span id="status" role="status"></span>
+      <button id="save" type="button" disabled>保存设置</button>
+    </footer>
+  </main>
+</body>
+</html>

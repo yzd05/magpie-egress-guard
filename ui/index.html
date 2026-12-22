@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="__THEME__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="guard-session" content="__SESSION__">
+  <title>出口卫士 · Egress Guard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.svg" width="24" height="24" alt="">
+        <div>
+          <h1>出口卫士 · Egress Guard</h1>
+          <p id="subtitle" class="muted">每账号独立 IP · OpenAI 实测分级 · 同 IP 多入口热切 · Fail-Closed 保护</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="engine-pill" class="pill">检查内核…</span>
+        <span id="collision-pill" class="pill danger" hidden>IP 碰撞</span>
+        <span id="degrade-pill" class="pill danger" hidden>疑似降智</span>
+        <button id="btn-refresh" type="button">刷新</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" role="status" hidden></div>
+    <div id="task-bar" class="task-bar" hidden>
+      <span id="task-text">执行中…</span>
+      <div class="progress-track"><div id="task-fill" class="progress-fill"></div></div>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="accounts" type="button" role="tab">账号出口矩阵</button>
+      <button class="tab" data-tab="exits" type="button" role="tab">出口组与来源</button>
+      <button class="tab" data-tab="logs" type="button" role="tab">巡检与内核日志</button>
+      <button class="tab" data-tab="settings" type="button" role="tab">设置</button>
+    </nav>
+
+    <section id="panel-accounts" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <select id="provider-filter" aria-label="选择供应商"></select>
+          <button id="btn-auto-assign" class="primary" type="button">一键分配未绑定账号</button>
+          <label class="checkbox-row compact">
+            <input id="toggle-takeover-local" type="checkbox">
+            <span>接管旧本地代理 (如 179xx)</span>
+          </label>
+          <button id="btn-check-all" type="button">全局健康巡检</button>
+          <button id="btn-degrade-all" type="button">一键降智检测</button>
+        </div>
+        <div id="accounts-summary" class="muted"></div>
+      </div>
+      <div id="provider-alerts"></div>
+      <div id="accounts-list" class="card-stack"></div>
+    </section>
+
+    <section id="panel-exits" class="panel" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>导入节点来源</h2>
+          <div class="form-grid">
+            <label>
+              来源类型
+              <select id="src-kind">
+                <option value="yaml">Clash / Mihomo YAML（粘贴或选文件）</option>
+                <option value="manual">手动 VPS / 独享代理（URI 或 YAML 片段）</option>
+                <option value="subscription">HTTPS 订阅链接</option>
+              </select>
+            </label>
+            <label>
+              来源名称
+              <input id="src-name" type="text" placeholder="例如：住宅节点池 / VPS 东京 / 静态住宅1">
+            </label>
+            <label id="wrap-src-url" hidden>
+              HTTPS 订阅地址
+              <input id="src-url" type="password" placeholder="https://..." autocomplete="off" spellcheck="false">
+            </label>
+            <div id="wrap-src-file" class="file-row">
+              <input id="src-file" type="file" accept=".yaml,.yml,.txt" hidden>
+              <button id="btn-pick-file" type="button">选择本地 YAML 文件</button>
+              <span id="src-file-label" class="muted">或直接粘贴到下方文本框</span>
+            </div>
+            <label id="wrap-src-text">
+              节点配置内容
+              <textarea id="src-text" rows="5" placeholder="粘贴 Clash YAML、proxies 片段，或每行一条 socks5:// / http:// / ssh:// / vless:// 链接" spellcheck="false"></textarea>
+            </label>
+            <label>
+              前置中转节点 dialer-proxy（可选，如让静态家宽经 VPS 中转）
+              <select id="src-dialer">
+                <option value="">不设置（直连该节点）</option>
+              </select>
+            </label>
+            <label class="checkbox-row">
+              <input id="src-exclusive" type="checkbox">
+              <span>标记为独享 IP 来源（仅作归属标识，实际评级仍以 OpenAI 实测纯净度为准）</span>
+            </label>
+            <div class="row-actions">
+              <button id="btn-add-source" class="primary" type="button">保存来源</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>已导入来源</h2>
+            <button id="btn-probe-all" class="primary" type="button">执行 OpenAI 纯净度探测</button>
+          </div>
+          <p class="muted small">探测会通过临时端口请求 chatgpt.com/cdn-cgi/trace 与 auth.openai.com（零凭据），自动剔除受限地区（如 HK/CN）并把同出口 IP 的多条线路折叠为同组容灾入口。</p>
+          <div id="sources-list" class="mini-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>实测出口组（按公网出口 IP 折叠去重）</h2>
+          <div class="toolbar-left">
+            <label class="checkbox-row compact">
+              <input id="toggle-show-blocked" type="checkbox">
+              <span>显示受限/不可用出口</span>
+            </label>
+            <span id="exits-summary" class="muted small"></span>
+          </div>
+        </div>
+        <div id="exits-list" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <section id="panel-logs" class="panel" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>容灾与绑定事件审计</h2>
+            <button id="btn-logs-refresh" type="button">刷新</button>
+          </div>
+          <div id="events-list" class="event-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Mihomo 运行日志</h2>
+            <button id="btn-restart-engine" type="button">重建并重启 Mihomo</button>
+          </div>
+          <div id="mihomo-meta" class="muted small"></div>
+          <pre id="mihomo-logs" class="log-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-settings" class="panel" hidden>
+      <div class="card">
+        <h2>运行与风控策略设置</h2>
+        <div class="form-grid cols-2">
+          <label class="span-2">
+            Mihomo 可执行文件路径（留空自动查找）
+            <input id="cfg-mihomo" type="text" placeholder="例如 /usr/local/bin/mihomo 或 C:\Tools\mihomo.exe" spellcheck="false">
+            <div id="mihomo-candidates" class="chip-row"></div>
+          </label>
+          <label>
+            Mihomo 控制端口
+            <input id="cfg-controller-port" type="number" min="1024" max="65535">
+          </label>
+          <label>
+            订阅下载代理（仅拉订阅用）
+            <input id="cfg-sub-proxy" type="text" placeholder="http://127.0.0.1:7890" spellcheck="false">
+          </label>
+          <label>
+            出口端口起点
+            <input id="cfg-port-start" type="number" min="1024" max="65535">
+          </label>
+          <label>
+            出口端口终点
+            <input id="cfg-port-end" type="number" min="1024" max="65535">
+          </label>
+          <label>
+            受限国家代码（逗号分隔，自动拒绝分配）
+            <input id="cfg-blocked" type="text" placeholder="CN,HK,MO,RU,BY,KP,IR,SY,CU,VE" spellcheck="false">
+          </label>
+          <label>
+            受管供应商 ID（逗号分隔）
+            <input id="cfg-managed" type="text" placeholder="codex,chatgpt-api" spellcheck="false">
+          </label>
+          <label>
+            自动健康巡检周期（分钟，0 为关闭）
+            <input id="cfg-interval" type="number" min="0" max="720">
+          </label>
+          <label>
+            触发熔断 / L2 换绑的连续失败次数
+            <input id="cfg-threshold" type="number" min="1" max="10">
+          </label>
+          <label>
+            定时降智检测周期（分钟，0 为关闭，默认 360 即 6 小时）
+            <input id="cfg-degrade-interval" type="number" min="0" max="10080">
+          </label>
+          <label>
+            降智检测目标模型
+            <input id="cfg-degrade-model" type="text" placeholder="gpt-6.3-astra" spellcheck="false">
+          </label>
+          <label class="span-2">
+            隔离登录浏览器路径（Chrome / Edge，留空自动识别）
+            <input id="cfg-browser" type="text" placeholder="自动检测本机 Chrome / Edge" spellcheck="false">
+          </label>
+          <label class="checkbox-row span-2">
+            <input id="cfg-auto-bind" type="checkbox">
+            <span>自动同步 Magpie 新增账号并立即分配独立 IP（删除的账号也会自动同步释放端口）</span>
+          </label>
+          <label class="checkbox-row span-2">
+            <input id="cfg-l2" type="checkbox">
+            <span>允许 L2 同国自动换绑（关闭时仅执行 L1 同 IP 换入口，全部失效即进入 L3 Fail-Closed 熔断，绝不跨国漂移）</span>
+          </label>
+          <label class="checkbox-row span-2">
+            <input id="cfg-asn" type="checkbox">
+            <span>探测时查询 IP 归属 ASN / 机房识别（用于区分住宅 ISP 与云机房 VPS）</span>
+          </label>
+        </div>
+        <div class="row-actions">
+          <button id="btn-save-config" class="primary" type="button">保存策略设置</button>
+          <button id="btn-install-mihomo" type="button">一键下载标准 Mihomo 内核</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
