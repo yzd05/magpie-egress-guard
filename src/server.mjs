@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { detectBrowserBinary, launchIsolatedBrowser } from './browser.mjs';
 import { loadConfig, resolveDataDir, saveConfig } from './config.mjs';
 import { loadDegradeState, runDegradeCheck } from './degrade.mjs';
+import { loadFingerprintState, runFingerprintCheck } from './fingerprint.mjs';
 import { GuardError, isMissing, isRecord, readJson, writeJsonAtomic } from './files.mjs';
 import { listMagpieProviders, pruneStaleAccountProxies } from './magpie-store.mjs';
 import { MihomoEngine, probeNodesWithTempMihomo } from './mihomo.mjs';
@@ -175,13 +176,14 @@ export async function startGuardService({ magpieDir, hostOptions = {}, portOverr
   }
 
   async function buildSnapshot() {
-    const [providers, bindingsStore, sourcesStore, exits, events, degradeState] = await Promise.all([
+    const [providers, bindingsStore, sourcesStore, exits, events, degradeState, fingerprintState] = await Promise.all([
       listMagpieProviders(magpieDir, config),
       loadBindings(dataDir),
       loadSources(dataDir),
       loadExits(dataDir),
       loadEvents(dataDir),
       loadDegradeState(dataDir),
+      loadFingerprintState(dataDir),
     ]);
     const collisions = detectIpCollisions(bindingsStore);
     const managedSet = new Set(config.managedProviders);
@@ -192,12 +194,14 @@ export async function startGuardService({ magpieDir, hostOptions = {}, portOverr
     const enrichedProviders = providers.map((p) => {
       const boundMap = bindingsStore.bindings[p.id] || {};
       const degradeMap = degradeState.accounts?.[p.id] || {};
+      const fingerprintMap = fingerprintState.accounts?.[p.id] || {};
       return {
         ...p,
         managed: managedSet.has(p.id),
         accounts: p.accounts.map((acc) => {
           const binding = boundMap[acc.accountKey] || null;
           const degrade = degradeMap[acc.accountKey] || null;
+          const fingerprint = fingerprintMap[acc.accountKey] || null;
           if (degrade && degrade.status && degrade.status !== 'skipped') {
             totalChecked += 1;
             if (degrade.status === 'degraded') degradedCount += 1;
@@ -209,6 +213,7 @@ export async function startGuardService({ magpieDir, hostOptions = {}, portOverr
             ...acc,
             binding,
             degrade,
+            fingerprint,
             colliding: isColliding,
           };
         }),
@@ -536,6 +541,22 @@ export async function startGuardService({ magpieDir, hostOptions = {}, portOverr
           config,
           engine,
           accountKey: typeof body.accountKey === 'string' ? body.accountKey : '',
+          onProgress,
+        }));
+        syncRevision += 1;
+        sendJson(res, 200, { result, snapshot: await buildSnapshot() });
+        return;
+      }
+
+      case '/api/fingerprint-check': {
+        const result = await runExclusive('手动深度指纹复核', (onProgress) => runFingerprintCheck({
+          magpieDir,
+          dataDir,
+          config,
+          engine,
+          accountKey: typeof body.accountKey === 'string' ? body.accountKey : '',
+          model: typeof body.model === 'string' ? body.model : '',
+          effort: typeof body.effort === 'string' ? body.effort : 'low',
           onProgress,
         }));
         syncRevision += 1;

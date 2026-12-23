@@ -6,14 +6,14 @@ import { listMagpieProviders } from './magpie-store.mjs';
 import { loadBindings, recordEvent, syncEngineFromBindings } from './planner.mjs';
 import { proxiedRequest } from './socks-fetch.mjs';
 
-const CODEX_RESPONSES_URL = 'https://chatgpt.com/backend-api/codex/responses';
+export const CODEX_RESPONSES_URL = 'https://chatgpt.com/backend-api/codex/responses';
 const CODEX_PLATFORM_TAG = process.platform === 'win32'
   ? 'Windows 10.0'
   : process.platform === 'darwin'
     ? 'macOS'
     : 'Linux';
 const CODEX_ARCH_TAG = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
-const CODEX_USER_AGENT = `codex_cli_rs/0.179.0 (${CODEX_PLATFORM_TAG}; ${CODEX_ARCH_TAG})`;
+export const CODEX_USER_AGENT = `codex_cli_rs/0.179.0 (${CODEX_PLATFORM_TAG}; ${CODEX_ARCH_TAG})`;
 
 const degradeFile = (dataDir) => join(dataDir, 'degrade.json');
 

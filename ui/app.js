@@ -145,6 +145,18 @@
     return map[status] || status || '';
   }
 
+  function fingerprintLabel(status) {
+    const map = {
+      matched: '指纹吻合',
+      mismatch: '指纹异常',
+      uncertain: '指纹未定论',
+      auth_error: '指纹认证异常',
+      rate_limited: '指纹冷却/限流',
+      error: '指纹复核失败',
+    };
+    return map[status] || status || '';
+  }
+
   function renderHeader() {
     if (!snapshot) return;
     const m = snapshot.mihomo;
@@ -287,8 +299,9 @@
     for (const acc of current.accounts) {
       const b = acc.binding;
       const d = acc.degrade;
+      const fp = acc.fingerprint;
       const card = document.createElement('div');
-      card.className = `account-card${acc.colliding || b?.status === 'circuit_open' || acc.caseMismatch || d?.status === 'degraded' ? ' alert-border' : ''}`;
+      card.className = `account-card${acc.colliding || b?.status === 'circuit_open' || acc.caseMismatch || d?.status === 'degraded' || fp?.status === 'mismatch' ? ' alert-border' : ''}`;
 
       const top = document.createElement('div');
       top.className = 'account-top';
@@ -367,6 +380,14 @@
           dgPill.title = `${d.reason || ''}${d.checkedAt ? ` (${formatTime(d.checkedAt)})` : ''}`;
           rightPills.append(dgPill);
         }
+
+        if (current.id === 'codex' && fp && fp.status) {
+          const fpPill = document.createElement('span');
+          fpPill.className = `pill ${fp.status === 'matched' ? 'ok' : fp.status === 'mismatch' || fp.status === 'auth_error' ? 'danger' : 'warn'}`;
+          fpPill.textContent = fingerprintLabel(fp.status);
+          fpPill.title = `${fp.reason || ''}${fp.checkedAt ? ` (${formatTime(fp.checkedAt)})` : ''}`;
+          rightPills.append(fpPill);
+        }
       } else {
         const unbPill = document.createElement('span');
         unbPill.className = 'pill';
@@ -392,6 +413,12 @@
         if (b.lastFailover) parts.push(`最近切换: ${b.lastFailover}`);
         if (current.id === 'codex' && d && d.checkedAt) {
           parts.push(`降智检测: ${degradeLabel(d.status)} · ${d.reason || d.model || ''} (${formatTime(d.checkedAt)})`);
+        }
+        if (current.id === 'codex' && fp && fp.checkedAt) {
+          const topSummary = Array.isArray(fp.topCandidates) && fp.topCandidates.length > 0
+            ? ` · Top3: ${fp.topCandidates.slice(0, 3).map((c) => `${c.displayName}${typeof c.probability === 'number' ? ` ${(c.probability * 100).toFixed(1)}%` : ''}`).join(' / ')}`
+            : '';
+          parts.push(`手动指纹复核: ${fingerprintLabel(fp.status)} · ${fp.reason || ''}${topSummary} (${formatTime(fp.checkedAt)})`);
         }
         for (const text of parts) {
           const span = document.createElement('span');
@@ -493,7 +520,18 @@
               accountKey: acc.accountKey,
             }, `已完成 ${acc.label} 降智检测`);
           });
-          controls.append(degradeBtn);
+
+          const fpBtn = document.createElement('button');
+          fpBtn.textContent = '指纹复核';
+          fpBtn.title = '手动执行 3 轮本地 Dubias 深度数字指纹复核（不自动定时运行，消耗约数千 tokens）';
+          fpBtn.addEventListener('click', () => {
+            void runAction('/api/fingerprint-check', {
+              accountKey: acc.accountKey,
+              effort: 'low',
+            }, `已完成 ${acc.label} 本地深度指纹复核`);
+          });
+
+          controls.append(degradeBtn, fpBtn);
         }
 
         const unbindBtn = document.createElement('button');
@@ -702,7 +740,7 @@
         row.className = 'event-row';
         const head = document.createElement('div');
         const pill = document.createElement('span');
-        const cls = /FAIL_CLOSED|COLLISION|DEGRADE_ALERT|DEGRADE_AUTH/.test(ev.type) ? 'danger' : /FAILOVER|INGRESS/.test(ev.type) ? 'warn' : 'ok';
+        const cls = /FAIL_CLOSED|COLLISION|DEGRADE_ALERT|DEGRADE_AUTH|FINGERPRINT_MISMATCH/.test(ev.type) ? 'danger' : /FAILOVER|INGRESS/.test(ev.type) ? 'warn' : 'ok';
         pill.className = `pill ${cls}`;
         pill.textContent = ev.type;
         const ts = document.createElement('span');

@@ -80,6 +80,10 @@ export async function egressGuard(input = {}, options = {}) {
                 degradeStatus: a.degrade?.status ?? '',
                 degradeModel: a.degrade?.servedModel || a.degrade?.model || '',
                 degradeCheckedAt: a.degrade?.checkedAt ?? 0,
+                fingerprintStatus: a.fingerprint?.status ?? '',
+                fingerprintPrediction: a.fingerprint?.prediction ?? '',
+                fingerprintProbability: a.fingerprint?.probability ?? null,
+                fingerprintCheckedAt: a.fingerprint?.checkedAt ?? 0,
               })),
             })),
           };
@@ -100,6 +104,24 @@ export async function egressGuard(input = {}, options = {}) {
           additionalProperties: false,
         },
         execute: async (args) => localCall('/api/degrade-check', { accountKey: args?.accountKey || '' }),
+      },
+      fingerprint_check: {
+        description: '手动触发单个 Codex 账号的 Dubias 本地数字指纹复核（经独立端口直连采样 3 轮并在本地离线比对参考库，不参与定时巡检，不含任何凭据）。',
+        args: {
+          type: 'object',
+          properties: {
+            accountKey: { type: 'string', description: '必填：待复核的 Codex 账号邮箱/标识' },
+            effort: { type: 'string', description: '可选：采样 reasoning effort（low / medium / high，默认 low）' },
+            model: { type: 'string', description: '可选：目标模型（默认跟随配置）' },
+          },
+          required: ['accountKey'],
+          additionalProperties: false,
+        },
+        execute: async (args) => localCall('/api/fingerprint-check', {
+          accountKey: args?.accountKey || '',
+          effort: args?.effort || 'low',
+          model: args?.model || '',
+        }),
       },
       auto_assign: {
         description: '为受管供应商中尚未绑定出口的账号自动分配互不重复的已验证纯净出口 IP。',

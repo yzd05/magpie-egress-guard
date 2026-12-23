@@ -1,6 +1,6 @@
 {
   "name": "magpie-egress-guard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Per-account IP isolation, OpenAI anti-risk egress guard, and scheduled downgrade detection for Magpie.",
   "author": "yzd05",
   "license": "MIT",
@@ -34,6 +34,7 @@
     "egress"
   ],
   "dependencies": {
+    "lmfpd-sdk": "^0.4.0",
     "yaml": "^2.7.0"
   },
   "scripts": {

@@ -253,7 +253,8 @@ test('local HTTP server enforces session token, host header, and serves snapshot
     });
     assert.equal(snapRes.status, 200);
     const snap = await snapRes.json();
-    assert.equal(snap.version, '0.1.0');
+    const pkg = await readJson(new URL('../package.json', import.meta.url));
+    assert.equal(snap.version, pkg.version);
     assert.deepEqual(snap.collisions, {});
 
     const persistedToken = service.sessionToken;

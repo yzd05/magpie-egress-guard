@@ -1,6 +1,7 @@
 import { detectBrowserBinary } from './browser.mjs';
 import { defaultMagpieDir, loadConfig, resolveDataDir } from './config.mjs';
 import { runDegradeCheck } from './degrade.mjs';
+import { runFingerprintCheck } from './fingerprint.mjs';
 import { listMagpieProviders } from './magpie-store.mjs';
 import { probeNodesWithTempMihomo } from './mihomo.mjs';
 import { installMihomoBinary } from './mihomo-download.mjs';
@@ -105,6 +106,17 @@ if (command === 'doctor') {
   const accountKey = process.argv[3] || '';
   const result = await runDegradeCheck({ magpieDir, dataDir, config, accountKey });
   console.log(JSON.stringify({ checked: result.checked, counts: result.counts, results: result.results }, null, 2));
+} else if (command === 'fingerprint') {
+  const config = await loadConfig(dataDir);
+  const accountKey = process.argv[3] || '';
+  const effort = process.argv[4] || 'low';
+  const model = process.argv[5] || '';
+  if (!accountKey) {
+    console.error('Usage: node src/cli.mjs fingerprint <accountKey> [low|medium|high] [model]');
+    process.exit(1);
+  }
+  const out = await runFingerprintCheck({ magpieDir, dataDir, config, accountKey, effort, model });
+  console.log(JSON.stringify(out, null, 2));
 } else if (command === 'serve') {
   const service = await startGuardService({ magpieDir });
   console.log(`Magpie Egress Guard listening on http://127.0.0.1:${service.port}/`);
@@ -115,6 +127,6 @@ if (command === 'doctor') {
   process.once('SIGINT', () => void shutdown());
   process.once('SIGTERM', () => void shutdown());
 } else {
-  console.error('Usage: node src/cli.mjs [serve|doctor|probe|degrade-check [accountKey]|install-mihomo [mirrorUrl]]');
+  console.error('Usage: node src/cli.mjs [serve|doctor|probe|degrade-check [accountKey]|fingerprint <accountKey> [effort] [model]|install-mihomo [mirrorUrl]]');
   process.exit(1);
 }
